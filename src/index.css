@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brick-50: #fff3f1;
+  --color-brick-100: #ffe3df;
+  --color-brick-200: #ffc7bd;
+  --color-brick-300: #f2a093;
+  --color-brick-400: #df7466;
+  --color-brick-500: #c65549;
+  --color-brick-600: #ab3a31;
+  --color-brick-700: #8c2f28;
+  --color-brick-800: #702722;
+  --color-brick-900: #57211d;
+  --color-brick-950: #351513;
+}
+
+@layer base {
+  body {
+    font-family: "Plus Jakarta Sans", "Noto Sans Myanmar", system-ui, sans-serif;
+  }
+
+  .font-mono-typing {
+    font-family: "JetBrains Mono", "Noto Sans Myanmar", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes typing-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.animate-typing-shake {
+  animation: typing-shake 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.typing-ground-text {
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+}
+
+.typing-line-on-ground {
+  top: calc(80% + 24px);
+}
+
+@keyframes countdown-pop {
+  0% { opacity: 0; transform: scale(0.55); }
+  18% { opacity: 1; transform: scale(1.08); }
+  30%, 78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.92); }
+}
+
+.animate-countdown-pop {
+  animation: countdown-pop 1s ease-out both;
+}
+
+@keyframes apology-bow {
+  0%, 100% { transform: rotate(8deg); }
+  50% { transform: rotate(20deg); }
+}
+
+@keyframes apology-head-bow {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes apology-nod {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+
+@keyframes apology-speech {
+  0%, 100% { opacity: 0.82; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-4px); }
+}
+
+.game-over-bow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: apology-bow 2s ease-in-out infinite;
+}
+
+.game-over-head-bow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: apology-head-bow 2s ease-in-out infinite;
+}
+
+.game-over-parent-nod {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: apology-nod 2.8s ease-in-out infinite;
+}
+
+.game-over-principal-nod {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: apology-nod 3.2s ease-in-out infinite reverse;
+}
+
+.game-over-speech {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: apology-speech 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-over-bow,
+  .game-over-head-bow,
+  .game-over-parent-nod,
+  .game-over-principal-nod,
+  .game-over-speech,
+  .animate-countdown-pop {
+    animation: none;
+  }
+}

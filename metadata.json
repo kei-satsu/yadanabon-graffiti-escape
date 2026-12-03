@@ -1,0 +1,6 @@
+{
+  "name": "Yadanabon Graffiti Escape",
+  "description": "An asset-free 2D typing chase game prototype set across Yadanabon campus where a student runs from an accelerating security guard by typing passages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
