@@ -38,11 +38,13 @@
 }
 
 .typing-ground-text {
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+  text-shadow:
+    0 2px 3px rgba(15, 23, 42, 0.98),
+    0 4px 8px rgba(15, 23, 42, 0.82);
 }
 
 .typing-line-on-ground {
-  top: calc(80% + 24px);
+  top: calc(80% + 64px);
 }
 
 @keyframes countdown-pop {

@@ -147,14 +147,14 @@ export const TypingConsole: React.FC<TypingConsoleProps> = ({
       {/* Compact inline telemetry row */}
       <div
         onClick={() => inputRef.current?.focus()}
-        className="pointer-events-auto absolute inset-x-3 sm:inset-x-8 lg:inset-x-20 bottom-3 sm:bottom-5 flex flex-wrap items-center justify-between gap-3 text-[11px] sm:text-xs text-slate-300"
+        className="pointer-events-auto absolute inset-x-3 sm:inset-x-8 lg:inset-x-20 bottom-3 sm:bottom-5 flex flex-wrap items-center justify-between gap-3 text-[11px] sm:text-xs text-slate-950"
       >
         <div className="flex items-center gap-2.5 font-mono-typing">
-          <span className="text-brick-300 font-semibold">{wpm} WPM</span>
+          <span className="text-brick-800 font-semibold">{wpm} WPM</span>
           <span aria-hidden="true">·</span>
           <span>{accuracy}% Accuracy</span>
           <span aria-hidden="true">·</span>
-          <span className={combo >= 15 ? 'text-brick-300 font-semibold' : ''}>
+          <span className={combo >= 15 ? 'text-brick-800 font-semibold' : ''}>
             {combo} Streak
           </span>
           <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -163,11 +163,11 @@ export const TypingConsole: React.FC<TypingConsoleProps> = ({
 
         <div className="flex items-center gap-2">
           {!isFocused && isPlaying ? (
-            <span className="text-amber-400 font-medium">
+            <span className="rounded-md bg-white/90 px-2 py-1 text-amber-800 font-medium shadow-sm">
               Click here to focus keyboard
             </span>
           ) : (
-            <span className="text-slate-400 font-mono-typing">
+            <span className="text-slate-900 font-mono-typing">
               {language === 'my'
                 ? `စာပိုဒ် ${paragraphNumber}/${totalParagraphs}`
                 : `Paragraph ${paragraphNumber}/${totalParagraphs}`}{' '}
@@ -192,7 +192,7 @@ export const TypingConsole: React.FC<TypingConsoleProps> = ({
             isIntro ? 'w-[72%]' : 'w-[58%]'
           } flex justify-end overflow-hidden shrink-0 transition-[width] duration-500 ease-out`}
         >
-          <span className="shrink-0 whitespace-pre text-brick-300/80">
+          <span className="shrink-0 whitespace-pre text-red-500">
             {typedWindow}
           </span>
         </div>
@@ -203,7 +203,7 @@ export const TypingConsole: React.FC<TypingConsoleProps> = ({
             className={`shrink-0 whitespace-pre px-0.5 font-semibold underline underline-offset-4 ${
               shaking
                 ? 'text-rose-100 decoration-rose-400 decoration-2'
-                : 'text-white decoration-brick-300 decoration-2'
+                : 'text-white decoration-white decoration-2'
             }`}
           >
             {composingText || (currentChar === ' ' ? '\u00A0' : currentChar)}
@@ -212,7 +212,7 @@ export const TypingConsole: React.FC<TypingConsoleProps> = ({
 
         {/* Right upcoming paragraph segment */}
         <div className="relative flex-1 flex justify-start overflow-hidden">
-          <span className="shrink-0 whitespace-pre text-slate-200">
+          <span className="shrink-0 whitespace-pre text-white">
             {upcomingWindow}
           </span>
         </div>

@@ -12,6 +12,8 @@ interface ChaseCanvasProps {
   introProgress: number; // 0 to 1 during INTRO_GRAFFITI
   lastKeyPulse: number; // timestamp of last correct keystroke
   errorPulse: number; // timestamp of last typo
+  previewMode: boolean;
+  previewMeter: number;
 }
 
 const PIXELS_PER_METER = 26;
@@ -26,6 +28,8 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
   introProgress,
   lastKeyPulse,
   errorPulse,
+  previewMode,
+  previewMeter,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stateRef = useRef({
@@ -38,6 +42,8 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
     introProgress,
     lastKeyPulse,
     errorPulse,
+    previewMode,
+    previewMeter,
   });
 
   stateRef.current = {
@@ -50,6 +56,8 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
     introProgress,
     lastKeyPulse,
     errorPulse,
+    previewMode,
+    previewMeter,
   };
 
   useEffect(() => {
@@ -59,6 +67,32 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
+    const pillarImage = new Image();
+    pillarImage.src = '/campus-pillar.png';
+    const rockGardenImage = new Image();
+    rockGardenImage.src = '/campus-rock-garden.png';
+    const birdCageImage = new Image();
+    birdCageImage.src = '/campus-bird-cages.png';
+    const brickBenchImage = new Image();
+    brickBenchImage.src = '/campus-brick-bench.png';
+    const gardenBedImage = new Image();
+    gardenBedImage.src = '/campus-garden-bed.png';
+    const woodenSignGateImage = new Image();
+    woodenSignGateImage.src = '/campus-wooden-sign-gate.png';
+    const mainBuildingImage = new Image();
+    mainBuildingImage.src = '/campus-main-building.png';
+    const largeTreeImage = new Image();
+    largeTreeImage.src = '/campus-large-tree.png';
+    const waterfallPondImage = new Image();
+    waterfallPondImage.src = '/campus-waterfall-pond.png';
+    const signboardGateImage = new Image();
+    signboardGateImage.src = '/campus-signboard-gate.png';
+    const weLoveSignImage = new Image();
+    weLoveSignImage.src = '/campus-we-love-sign.png';
+    const palmRockFeatureImage = new Image();
+    palmRockFeatureImage.src = '/campus-palm-rock-feature.png';
+    const whiteBenchesImage = new Image();
+    whiteBenchesImage.src = '/campus-white-benches.png';
 
     const resize = () => {
       const parent = canvas.parentElement;
@@ -79,55 +113,39 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       groundY: number,
       trackLengthMeters: number
     ) => {
-      // Night sky
+      // Morning sky
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-      sky.addColorStop(0, '#08101F');
-      sky.addColorStop(0.65, '#14243A');
-      sky.addColorStop(1, '#24364A');
+      sky.addColorStop(0, '#65B7E8');
+      sky.addColorStop(0.55, '#A9D7EA');
+      sky.addColorStop(1, '#F7D7A8');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      const stars = [
-        [0.05, 0.16], [0.12, 0.34], [0.2, 0.12], [0.27, 0.25],
-        [0.36, 0.1], [0.45, 0.2], [0.54, 0.12], [0.63, 0.3],
-        [0.72, 0.16], [0.9, 0.12], [0.96, 0.31],
-      ];
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
-      for (const [starX, starY] of stars) {
-        ctx.beginPath();
-        ctx.arc(w * starX, groundY * starY, 1.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const moonX = w * 0.78;
-      const moonY = groundY * 0.2;
-      const moonRadius = Math.min(24, Math.max(14, w * 0.025));
-      const moonGlow = ctx.createRadialGradient(
-        moonX, moonY, moonRadius * 0.5,
-        moonX, moonY, moonRadius * 3.2
+      const sunX = w * 0.78;
+      const sunY = groundY * 0.17;
+      const sunRadius = Math.min(26, Math.max(16, w * 0.027));
+      const sunGlow = ctx.createRadialGradient(
+        sunX, sunY, sunRadius * 0.35,
+        sunX, sunY, sunRadius * 3.8
       );
-      moonGlow.addColorStop(0, 'rgba(253, 230, 138, 0.22)');
-      moonGlow.addColorStop(1, 'rgba(253, 230, 138, 0)');
-      ctx.fillStyle = moonGlow;
+      sunGlow.addColorStop(0, 'rgba(255, 241, 173, 0.75)');
+      sunGlow.addColorStop(0.45, 'rgba(255, 211, 117, 0.28)');
+      sunGlow.addColorStop(1, 'rgba(255, 211, 117, 0)');
+      ctx.fillStyle = sunGlow;
       ctx.fillRect(
-        moonX - moonRadius * 3.2,
-        moonY - moonRadius * 3.2,
-        moonRadius * 6.4,
-        moonRadius * 6.4
+        sunX - sunRadius * 3.8,
+        sunY - sunRadius * 3.8,
+        sunRadius * 7.6,
+        sunRadius * 7.6
       );
-      ctx.fillStyle = '#FDE68A';
+      ctx.fillStyle = '#FFF1A6';
       ctx.beginPath();
-      ctx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(180, 138, 65, 0.35)';
-      ctx.beginPath();
-      ctx.arc(moonX - moonRadius * 0.32, moonY - moonRadius * 0.22, moonRadius * 0.16, 0, Math.PI * 2);
-      ctx.arc(moonX + moonRadius * 0.34, moonY + moonRadius * 0.25, moonRadius * 0.12, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
       ctx.fill();
 
       const cloudSpacing = 340;
       const cloudOffset = -(((cameraX * 0.12) % cloudSpacing + cloudSpacing) % cloudSpacing);
-      ctx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+      ctx.fillStyle = 'rgba(255, 250, 235, 0.78)';
       let cloudIndex = 0;
       for (let x = cloudOffset - cloudSpacing; x < w + cloudSpacing; x += cloudSpacing) {
         const cloudY = groundY * (cloudIndex % 2 === 0 ? 0.24 : 0.32);
@@ -140,7 +158,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       }
 
       const birdOffset = ((-cameraX * 0.16) % (w + 120) + (w + 120)) % (w + 120);
-      ctx.strokeStyle = 'rgba(203, 213, 225, 0.75)';
+      ctx.strokeStyle = 'rgba(71, 92, 112, 0.72)';
       ctx.lineWidth = 1.8;
       for (let i = 0; i < 3; i++) {
         const birdX = (birdOffset + w * 0.22 + i * 22) % (w + 100) - 30;
@@ -155,7 +173,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       // Subtle architectural blueprint grid
       const gridSize = 40;
       const offsetX = -((cameraX * 0.4) % gridSize);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = offsetX; x < w; x += gridSize) {
@@ -170,7 +188,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
 
       // Parallax distant campus roofline silhouettes
       const parallax = cameraX * 0.25;
-      ctx.fillStyle = '#271720';
+      ctx.fillStyle = '#6F7F78';
       const blockW = 220;
       const startIdx = Math.floor(parallax / blockW) - 1;
       const count = Math.ceil(w / blockW) + 3;
@@ -190,47 +208,16 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
         }
       }
 
-      // Ground asphalt & sidewalk strip
-      ctx.fillStyle = '#1E293B';
+      // Dark asphalt road surface
+      ctx.fillStyle = '#25282A';
       ctx.fillRect(0, groundY, w, h - groundY);
 
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#555B5E';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, groundY);
       ctx.lineTo(w, groundY);
       ctx.stroke();
-
-      const lampSpacing = 260;
-      const firstLampX = -(((cameraX % lampSpacing) + lampSpacing) % lampSpacing);
-      for (let x = firstLampX; x < w + lampSpacing; x += lampSpacing) {
-        const lampTop = groundY - 138;
-        const light = ctx.createRadialGradient(x + 16, lampTop + 10, 2, x + 16, lampTop + 10, 72);
-        light.addColorStop(0, 'rgba(251, 191, 36, 0.2)');
-        light.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        ctx.fillStyle = light;
-        ctx.fillRect(x - 58, lampTop - 48, 148, 150);
-
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.055)';
-        ctx.beginPath();
-        ctx.moveTo(x + 10, lampTop + 10);
-        ctx.lineTo(x - 44, groundY);
-        ctx.lineTo(x + 74, groundY);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = '#64748B';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(x, groundY);
-        ctx.lineTo(x, lampTop + 8);
-        ctx.quadraticCurveTo(x + 3, lampTop - 2, x + 17, lampTop - 2);
-        ctx.stroke();
-        ctx.fillStyle = '#FDE68A';
-        ctx.beginPath();
-        ctx.roundRect(x + 10, lampTop - 4, 18, 8, 3);
-        ctx.fill();
-      }
 
       // Distance meter ticks along the road
       const startMeter = Math.floor((cameraX / PIXELS_PER_METER) / 10) * 10 - 10;
@@ -241,7 +228,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
         if (m < -20 || m > trackLengthMeters + 20) continue;
         const sx = m * PIXELS_PER_METER - cameraX;
         const isMajor = m % 50 === 0 || m === trackLengthMeters;
-        ctx.strokeStyle = isMajor ? 'rgba(148, 163, 184, 0.45)' : 'rgba(148, 163, 184, 0.18)';
+        ctx.strokeStyle = isMajor ? 'rgba(226, 232, 240, 0.5)' : 'rgba(203, 213, 225, 0.24)';
         ctx.lineWidth = isMajor ? 2 : 1;
         ctx.beginPath();
         ctx.moveTo(sx, groundY);
@@ -249,7 +236,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
         ctx.stroke();
 
         if (isMajor && m >= 0 && m <= trackLengthMeters) {
-          ctx.fillStyle = m === trackLengthMeters ? '#C65549' : '#64748B';
+          ctx.fillStyle = m === trackLengthMeters ? '#FDA4AF' : '#E2E8F0';
           ctx.fillText(`${m}m`, sx, groundY + 28);
         }
       }
@@ -984,6 +971,147 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       ctx.restore();
     };
 
+    const drawTrainCrossing = (
+      crossingScreenX: number,
+      groundY: number,
+      trainProgress: number,
+      nowMs: number
+    ) => {
+      ctx.save();
+
+      // Railway crossing at the halfway point.
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(crossingScreenX - 145, groundY - 6);
+      ctx.lineTo(crossingScreenX - 145, groundY - 92);
+      ctx.moveTo(crossingScreenX + 145, groundY - 6);
+      ctx.lineTo(crossingScreenX + 145, groundY - 92);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.fillRect(crossingScreenX - 150, groundY - 96, 10, 10);
+      ctx.fillRect(crossingScreenX + 140, groundY - 96, 10, 10);
+
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.arc(crossingScreenX - 145, groundY - 86, 6, 0, Math.PI * 2);
+      ctx.arc(crossingScreenX + 145, groundY - 86, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(crossingScreenX - 160, groundY - 12);
+      ctx.lineTo(crossingScreenX + 160, groundY - 12);
+      ctx.moveTo(crossingScreenX - 160, groundY - 26);
+      ctx.lineTo(crossingScreenX + 160, groundY - 26);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      for (let x = crossingScreenX - 155; x <= crossingScreenX + 155; x += 18) {
+        ctx.beginPath();
+        ctx.moveTo(x, groundY);
+        ctx.lineTo(x + 8, groundY - 32);
+        ctx.stroke();
+      }
+
+      const gateSwing = Math.sin(trainProgress * Math.PI) * 0.22;
+      ctx.strokeStyle = '#F8FAFC';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(crossingScreenX - 145, groundY - 86);
+      ctx.lineTo(
+        crossingScreenX - 145 - Math.sin(gateSwing) * 118,
+        groundY - 86 - Math.cos(gateSwing) * 118
+      );
+      ctx.moveTo(crossingScreenX + 145, groundY - 86);
+      ctx.lineTo(
+        crossingScreenX + 145 + Math.sin(gateSwing) * 118,
+        groundY - 86 - Math.cos(gateSwing) * 118
+      );
+      ctx.stroke();
+
+      // A full consist independent of the runner, moving right to left.
+      // The locomotive leads the train on the left, as it does when travelling westbound.
+      const trainWidth = 624;
+      const cycle = (nowMs * 0.035) % 1500;
+      const trainX = crossingScreenX + 820 - cycle - trainWidth;
+      // Place the wheels on the railway bed (the crossing rails are at groundY - 12).
+      const trainY = groundY - 30;
+      const locomotiveWidth = 124;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(crossingScreenX - 420, groundY - 112, 840, 112);
+      ctx.clip();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(trainX - 12, trainY - 52, trainWidth + 24, 52);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(trainX - 12, trainY - 56, trainWidth + 24, 8);
+
+      // Locomotive at the front (left side for right-to-left travel).
+      ctx.fillStyle = '#C65549';
+      ctx.beginPath();
+      ctx.roundRect(trainX, trainY - 44, locomotiveWidth, 44, [8, 4, 4, 8]);
+      ctx.fill();
+
+      ctx.fillStyle = '#1E293B';
+      ctx.beginPath();
+      ctx.moveTo(trainX, trainY);
+      ctx.lineTo(trainX + 18, trainY - 44);
+      ctx.lineTo(trainX + 52, trainY - 44);
+      ctx.lineTo(trainX + 52, trainY);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(trainX + 58, trainY - 36, 52, 24);
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillRect(trainX + 64, trainY - 30, 40, 12);
+
+      ctx.fillStyle = '#FEF3C7';
+      ctx.beginPath();
+      ctx.arc(trainX + 10, trainY - 8, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Five separate passenger/freight coaches behind the locomotive.
+      for (let car = 0; car < 5; car++) {
+        const carX = trainX + locomotiveWidth + car * 100;
+        ctx.fillStyle = car % 2 === 0 ? '#A43F38' : '#B84D43';
+        ctx.beginPath();
+        ctx.roundRect(carX, trainY - 42, 92, 42, 5);
+        ctx.fill();
+
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillRect(carX + 12, trainY - 34, 28, 18);
+        ctx.fillRect(carX + 52, trainY - 34, 28, 18);
+
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(carX + 44, trainY - 34, 4, 18);
+        ctx.fillRect(carX + 88, trainY - 42, 4, 42);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(carX + 24, trainY + 2, 9, 0, Math.PI * 2);
+        ctx.arc(carX + 68, trainY + 2, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.arc(trainX + 30, trainY + 2, 10, 0, Math.PI * 2);
+      ctx.arc(trainX + 94, trainY + 2, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      ctx.restore();
+    };
+
     const drawStudentRunner = (
       x: number,
       groundY: number,
@@ -1393,6 +1521,69 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       ctx.restore();
     };
 
+    const drawCampusDecorations = (
+      groundY: number,
+      cameraX: number,
+      canvasWidth: number
+    ) => {
+      const drawAsset = (
+        image: HTMLImageElement,
+        meter: number,
+        height: number,
+        bottomOffset = 36
+      ) => {
+        if (!image.complete || image.naturalWidth === 0) return;
+        const width =
+          height * (image.naturalWidth / image.naturalHeight);
+        const screenX = meter * PIXELS_PER_METER - cameraX;
+        if (screenX < -width || screenX > canvasWidth + width) return;
+        ctx.save();
+        ctx.drawImage(
+          image,
+          screenX - width / 2,
+          groundY - height + bottomOffset,
+          width,
+          height
+        );
+        ctx.restore();
+      };
+
+      drawAsset(mainBuildingImage, 120, 1200, 450);
+
+      const frontPillarHeight = 180;
+      const frontPillarSpacing = 8;
+      for (let i = -2; i <= 2; i++) {
+        const meter = 120 + i * frontPillarSpacing;
+        drawAsset(pillarImage, meter, frontPillarHeight, 36);
+      }
+      drawAsset(palmRockFeatureImage, 120, 450, 120);
+
+      const pillarHeight = 315;
+      const firstMeter = 6;
+      const spacingMeters = 9.33;
+      const treeHeight = pillarHeight * 2.00;
+      drawAsset(waterfallPondImage, 151, pillarHeight * 1.00, 36);
+      drawAsset(signboardGateImage, 158, pillarHeight * 0.75, 1);
+      drawAsset(whiteBenchesImage, 167, 130, 36);
+      drawAsset(whiteBenchesImage, 193, 130, 36);
+      drawAsset(weLoveSignImage, 180, pillarHeight * 1.75, 200);
+      drawAsset(largeTreeImage, 95, treeHeight, 80);
+      drawAsset(largeTreeImage, 145, treeHeight, 80);
+
+      for (let i = 0; i < 10; i++) {
+        const meter = firstMeter + i * spacingMeters;
+        drawAsset(pillarImage, meter, pillarHeight, 36);
+      }
+
+      drawAsset(rockGardenImage, firstMeter + 1.5 * spacingMeters, pillarHeight * 0.4, 12);
+      drawAsset(birdCageImage, firstMeter + 3.5 * spacingMeters, pillarHeight * 0.55, 18);
+      drawAsset(brickBenchImage, firstMeter + 5.5 * spacingMeters, pillarHeight * 0.25, 18);
+      drawAsset(gardenBedImage, firstMeter + 7.5 * spacingMeters, pillarHeight * 0.45, 42);
+
+      const lastPillarMeter = firstMeter + 9 * spacingMeters;
+      drawAsset(woodenSignGateImage, lastPillarMeter - 2.5, pillarHeight * 0.75, 28);
+    };
+
     let smoothedCameraX: number | null = null;
     let lastFrameAt = 0;
 
@@ -1412,7 +1603,9 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
 
       const s = stateRef.current;
       const groundY = Math.floor(h * 0.80);
-      const isMenuBg = s.gameState === 'MAIN_MENU' || s.gameState === 'LEVEL_SELECT';
+      const isMenuBg =
+        (s.gameState === 'MAIN_MENU' || s.gameState === 'LEVEL_SELECT') &&
+        !s.previewMode;
       const isVictory = s.gameState === 'VICTORY';
       const isCaught = s.gameState === 'GAME_OVER';
 
@@ -1421,11 +1614,13 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       const guardWorldX = s.guardDistance * PIXELS_PER_METER;
       const victoryStep = isVictory ? Math.min(8 * PIXELS_PER_METER, w * 0.18) : 0;
       const menuPaintProgress = ((nowMs % 5200) / 5200) * 0.64;
-      const targetCameraX = isMenuBg
-        ? -w * 0.72
-        : s.gameState === 'INTRO_GRAFFITI'
+      const targetCameraX = s.previewMode
+        ? s.previewMeter * PIXELS_PER_METER - w * 0.5
+        : isMenuBg
           ? -w * 0.72
-          : playerWorldX + victoryStep - w * 0.58;
+          : s.gameState === 'INTRO_GRAFFITI'
+            ? -w * 0.72
+            : playerWorldX + victoryStep - w * 0.58;
       if (smoothedCameraX === null) {
         smoothedCameraX = targetCameraX;
       } else {
@@ -1435,9 +1630,29 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       const cameraX = smoothedCameraX;
 
       drawGridBackground(w, h, cameraX, groundY, s.trackLength);
+      drawCampusDecorations(groundY, cameraX, w);
+
+      if (!isMenuBg) {
+        const trainMidpoint = s.trackLength * 0.5;
+        if (
+          s.gameState === 'PLAYING' ||
+          s.gameState === 'COUNTDOWN' ||
+          s.gameState === 'INTRO_GRAFFITI' ||
+          s.gameState === 'VICTORY'
+        ) {
+          const crossingWorldX = trainMidpoint * PIXELS_PER_METER;
+          drawTrainCrossing(
+            crossingWorldX - cameraX,
+            groundY,
+            0.5,
+            nowMs
+          );
+        }
+      }
 
       const landmarks = getLandmarksForTrack(s.trackLength);
       for (const lm of landmarks) {
+        if (lm.kind !== 'entrance' && lm.kind !== 'exit') continue;
         const lmScreenX = lm.distance * PIXELS_PER_METER - cameraX;
         drawLandmark(
           lm,
@@ -1461,7 +1676,7 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
       const gap = Math.max(0, s.playerDistance - s.guardDistance);
 
       // Draw Security Guard (if on screen, or draw off-screen edge indicator)
-      if (!isMenuBg && !isCaught) {
+      if (!s.previewMode && !isMenuBg && !isCaught) {
         if (guardScreenX > -60) {
           drawSecurityGuard(
             guardScreenX,
@@ -1489,9 +1704,9 @@ export const ChaseCanvas: React.FC<ChaseCanvasProps> = ({
         }
       }
 
-      drawStudentRunner(
+      if (!s.previewMode) drawStudentRunner(
         playerScreenX,
-        groundY,
+        groundY + 40,
         s.playerDistance,
         s.playerSpeed,
         nowMs,

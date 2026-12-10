@@ -51,6 +51,8 @@ export default function App() {
   const [language, setLanguage] = useState<PassageLanguage>('en');
   const [muted, setMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mapPreviewMode, setMapPreviewMode] = useState(false);
+  const [previewMeter, setPreviewMeter] = useState(0);
 
   const [stats, setStats] = useState<GameStats>(createInitialStats);
   const [introProgress, setIntroProgress] = useState(0);
@@ -65,7 +67,6 @@ export default function App() {
     stats: createInitialStats(),
     introElapsed: 0,
     sprayPlayed: false,
-    whistlePlayed: false,
     lastProximityBeepAt: 0,
     recentKeyTimestamps: [] as number[],
   });
@@ -84,7 +85,6 @@ export default function App() {
       stats: initial,
       introElapsed: 0,
       sprayPlayed: false,
-      whistlePlayed: false,
       lastProximityBeepAt: 0,
       recentKeyTimestamps: [],
     };
@@ -107,7 +107,6 @@ export default function App() {
     const cfg = DIFFICULTY_CONFIGS[difficulty];
     simRef.current.stats.guardDistance = -cfg.initialGuardGapMeters;
     simRef.current.stats.guardSpeed = cfg.guardBaseSpeed;
-    soundEngine.playWhistle();
     setIntroProgress(1);
     setStats({ ...simRef.current.stats });
     setGameState('COUNTDOWN');
@@ -138,6 +137,33 @@ export default function App() {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  useEffect(() => {
+    if (!mapPreviewMode) return;
+    const onPreviewScroll = (event: WheelEvent) => {
+      event.preventDefault();
+      setPreviewMeter((current) =>
+        Math.max(0, Math.min(trackLength, current + ((event.deltaY || event.deltaX) * 0.025)))
+      );
+    };
+    const onPreviewKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMapPreviewMode(false);
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        setPreviewMeter((current) =>
+          Math.max(0, Math.min(trackLength, current + (event.key === 'ArrowLeft' ? -8 : 8)))
+        );
+      }
+    };
+    window.addEventListener('wheel', onPreviewScroll, { passive: false });
+    window.addEventListener('keydown', onPreviewKey);
+    return () => {
+      window.removeEventListener('wheel', onPreviewScroll);
+      window.removeEventListener('keydown', onPreviewKey);
+    };
+  }, [mapPreviewMode, trackLength]);
 
   const togglePause = useCallback(() => {
     setGameState((prev) => {
@@ -179,7 +205,10 @@ export default function App() {
     const timers = [
       window.setTimeout(() => setCountdownValue(2), 1000),
       window.setTimeout(() => setCountdownValue(1), 2000),
-      window.setTimeout(() => setCountdownValue(0), 3000),
+      window.setTimeout(() => {
+        setCountdownValue(0);
+        soundEngine.playWhistle();
+      }, 3000),
       window.setTimeout(() => setGameState('PLAYING'), 3700),
     ];
 
@@ -216,11 +245,6 @@ export default function App() {
             -cfg.initialGuardGapMeters - 6 + walkRatio * 6;
         } else {
           sim.stats.guardDistance = -cfg.initialGuardGapMeters - 6;
-        }
-
-        if (!sim.whistlePlayed && progress >= 0.58) {
-          sim.whistlePlayed = true;
-          soundEngine.playWhistle();
         }
 
         setStats({ ...sim.stats });
@@ -383,7 +407,7 @@ export default function App() {
     gameState === 'GAME_OVER';
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+    <div className="relative h-screen w-screen overflow-hidden bg-sky-100 text-slate-900">
       {/* Full-bleed 100vw x 100vh 2D Game Stage */}
       <div className="absolute inset-0">
         <ChaseCanvas
@@ -396,24 +420,51 @@ export default function App() {
           introProgress={introProgress}
           lastKeyPulse={lastKeyPulse}
           errorPulse={errorPulse}
+          previewMode={mapPreviewMode}
+          previewMeter={previewMeter}
         />
       </div>
+
+      {mapPreviewMode && (
+        <>
+          <div className="absolute left-1/2 top-3 z-50 -translate-x-1/2 rounded-lg border border-slate-400/70 bg-white/95 px-4 py-2 text-xs font-bold text-slate-900 shadow-md backdrop-blur-md">
+            Map Preview · {previewMeter.toFixed(0)}m / {trackLength}m
+          </div>
+          <button
+            type="button"
+            onClick={() => setMapPreviewMode(false)}
+            className="absolute right-3 bottom-3 z-50 rounded-lg border border-slate-400/70 bg-white/95 px-3 py-2 text-xs font-bold text-slate-900 shadow-md backdrop-blur-md"
+          >
+            Exit Preview
+          </button>
+        </>
+      )}
 
       {/* ================================================================== */}
       {/* SCREEN 1: MAIN MENU SCREEN                                         */}
       {/* ================================================================== */}
-      {gameState === 'MAIN_MENU' && (
+      {gameState === 'MAIN_MENU' && !mapPreviewMode && (
         <div className="relative z-20 h-full w-full flex flex-col justify-between p-6 sm:p-10">
           {/* Top bar */}
           <div className="flex items-center justify-between gap-4">
-            <span className="text-xs font-mono-typing text-brick-300 tracking-wide">
+            <span className="text-xs font-mono-typing text-slate-900 tracking-wide">
               YADANABON CAMPUS · 2D TYPING ESCAPE
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                onClick={() => {
+                  setPreviewMeter(0);
+                  setMapPreviewMode(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400/70 bg-white/85 text-xs font-medium text-slate-800 shadow-sm hover:bg-white hover:border-slate-500 transition-colors whitespace-nowrap"
+              >
+                Map Preview
+              </button>
+              <button
+                type="button"
                 onClick={toggleMute}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/90 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400/70 bg-white/85 text-xs font-medium text-slate-800 shadow-sm hover:bg-white hover:border-slate-500 transition-colors whitespace-nowrap"
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 <span>{muted ? 'Muted' : 'Sound'}</span>
@@ -421,7 +472,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900/90 text-xs font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400/70 bg-white/85 text-xs font-medium text-slate-800 shadow-sm hover:bg-white hover:border-slate-500 transition-colors whitespace-nowrap"
                 aria-label="Toggle fullscreen"
               >
                 {isFullscreen ? (
@@ -438,13 +489,13 @@ export default function App() {
 
           {/* Center Hero Menu */}
           <div className="max-w-xl my-auto">
-            <p className="text-sm font-medium text-brick-300 mb-2">
+            <p className="text-sm font-medium text-brick-800 mb-2">
               ရတနာပုံကျောင်း ရှေ့ပြေးစာရိုက်ပြေးဂိမ်း
             </p>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-white text-balance leading-tight">
+            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-950 text-balance leading-tight">
               Yadanabon Graffiti Escape
             </h1>
-            <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-lg">
+            <p className="mt-4 text-sm sm:text-base text-slate-800 leading-relaxed max-w-lg">
               ကျောင်းဝင်ပေါက်နံရံမှာ Graffiti ဆွဲနေတုန်း နောက်က အပြာရောင်ယူနီဖောင်းဝတ်
               လုံခြုံရေး ရောက်လာပြီ။ စာသားတွေကို မြန်မြန်ရိုက်ပြီး ကျောင်းအထွက်ပေါက်ဆီ
               အရောက်ပြေးပါ။
@@ -454,7 +505,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setGameState('LEVEL_SELECT')}
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-brick-500 hover:bg-brick-400 text-slate-950 font-bold text-base transition-colors whitespace-nowrap shadow-lg shadow-brick-950/50"
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-brick-500 hover:bg-brick-400 text-white font-bold text-base transition-colors whitespace-nowrap shadow-lg shadow-brick-950/50"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Play Game · ကစားမည်</span>
@@ -463,11 +514,11 @@ export default function App() {
           </div>
 
           {/* Bottom quiet game instructions */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400 border-t border-slate-800/80 pt-4 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-900 font-medium border-t border-slate-700/30 pt-4 max-w-2xl">
             <span>01. Type continuously to sprint forward</span>
-            <span className="text-slate-600" aria-hidden="true">·</span>
+            <span className="text-slate-500" aria-hidden="true">·</span>
             <span>02. Guard starts slow and accelerates over time</span>
-            <span className="text-slate-600" aria-hidden="true">·</span>
+            <span className="text-slate-500" aria-hidden="true">·</span>
             <span>03. Reach the exit gate before being caught</span>
           </div>
         </div>
@@ -476,14 +527,14 @@ export default function App() {
       {/* ================================================================== */}
       {/* SCREEN 2: LEVEL & LANGUAGE SELECTION SCREEN                        */}
       {/* ================================================================== */}
-      {gameState === 'LEVEL_SELECT' && (
-        <div className="relative z-20 h-full w-full flex flex-col justify-between p-6 sm:p-10 overflow-y-auto">
+      {gameState === 'LEVEL_SELECT' && !mapPreviewMode && (
+        <div className="relative z-20 h-full w-full flex flex-col justify-between p-6 sm:p-10 overflow-y-auto bg-white/35 backdrop-blur-[2px]">
           {/* Top navigation */}
           <div className="flex items-center justify-between gap-4 w-full">
             <button
               type="button"
               onClick={() => setGameState('MAIN_MENU')}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:border-slate-700 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-400/70 bg-white/90 text-xs sm:text-sm font-medium text-slate-800 shadow-sm hover:bg-white transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Main Menu</span>
@@ -493,7 +544,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleMute}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400/70 bg-white/90 text-xs font-medium text-slate-800 shadow-sm hover:bg-white transition-colors whitespace-nowrap"
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                 <span>{muted ? 'Muted' : 'Sound'}</span>
@@ -501,7 +552,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-800 bg-slate-900 text-xs font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-400/70 bg-white/90 text-xs font-medium text-slate-800 shadow-sm hover:bg-white transition-colors whitespace-nowrap"
                 aria-label="Toggle fullscreen"
               >
                 {isFullscreen ? (
@@ -516,17 +567,17 @@ export default function App() {
           {/* Center Selection Grid */}
           <div className="max-w-2xl w-full mr-auto my-auto py-5 flex flex-col gap-5">
             <div>
-              <p className="text-xs font-medium text-brick-300 mb-1">
+              <p className="text-xs font-medium text-brick-800 mb-1">
                 Mission Setup · အဆင့်နှင့် ဘာသာစကား ရွေးချယ်ပါ
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
                 Select Level &amp; Typing Language
               </h2>
             </div>
 
             {/* Level Selection */}
             <div>
-              <h3 className="text-xs font-semibold text-slate-400 mb-3">
+              <h3 className="text-xs font-semibold text-slate-700 mb-3">
                 01. Choose Chase Level
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -540,20 +591,20 @@ export default function App() {
                       onClick={() => setDifficulty(d)}
                       className={`text-left rounded-xl border p-4 transition-colors ${
                         selected
-                          ? 'border-brick-400 bg-brick-950/35'
-                          : 'border-slate-800 bg-slate-900/90 hover:border-slate-700'
+                          ? 'border-brick-500 bg-white/95 shadow-md'
+                          : 'border-slate-300/80 bg-white/80 hover:border-slate-500 hover:bg-white/95'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-base font-bold text-white">
+                        <span className="text-base font-bold text-slate-950">
                           {cfg.label}
                         </span>
-                        <span className="font-mono-typing text-xs text-brick-300">
+                        <span className="font-mono-typing text-xs text-brick-800">
                           {cfg.trackLength}m
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-300">{cfg.labelMy}</p>
-                      <p className="mt-3 text-xs text-slate-400 leading-relaxed">
+                      <p className="mt-1 text-xs text-slate-700">{cfg.labelMy}</p>
+                      <p className="mt-3 text-xs text-slate-600 leading-relaxed">
                         {cfg.description}
                       </p>
                     </button>
@@ -564,7 +615,7 @@ export default function App() {
 
             {/* Language Selection */}
             <div>
-              <h3 className="text-xs font-semibold text-slate-400 mb-3">
+              <h3 className="text-xs font-semibold text-slate-700 mb-3">
                 02. Choose Typing Language
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -577,19 +628,19 @@ export default function App() {
                   }}
                   className={`text-left rounded-xl border p-4 transition-colors ${
                     language === 'en'
-                      ? 'border-brick-400 bg-brick-950/35'
-                      : 'border-slate-800 bg-slate-900/90 hover:border-slate-700'
+                      ? 'border-brick-500 bg-white/95 shadow-md'
+                      : 'border-slate-300/80 bg-white/80 hover:border-slate-500 hover:bg-white/95'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-white">
+                    <span className="text-base font-bold text-slate-950">
                       English Passages
                     </span>
-                    <span className="text-xs font-mono-typing text-slate-400">
+                    <span className="text-xs font-mono-typing text-slate-600">
                       QWERTY · Fast
                     </span>
                   </div>
-                  <p className="mt-2.5 text-xs font-mono-typing text-slate-400 truncate">
+                  <p className="mt-2.5 text-xs font-mono-typing text-slate-600 truncate">
                     {PASSAGES.en[0]}
                   </p>
                 </button>
@@ -603,19 +654,19 @@ export default function App() {
                   }}
                   className={`text-left rounded-xl border p-4 transition-colors ${
                     language === 'my'
-                      ? 'border-brick-400 bg-brick-950/35'
-                      : 'border-slate-800 bg-slate-900/90 hover:border-slate-700'
+                      ? 'border-brick-500 bg-white/95 shadow-md'
+                      : 'border-slate-300/80 bg-white/80 hover:border-slate-500 hover:bg-white/95'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-white">
+                    <span className="text-base font-bold text-slate-950">
                       မြန်မာစာပိုဒ်များ (Myanmar)
                     </span>
-                    <span className="text-xs font-mono-typing text-slate-400">
+                    <span className="text-xs font-mono-typing text-slate-600">
                       Unicode IME
                     </span>
                   </div>
-                  <p className="mt-2.5 text-xs font-mono-typing text-slate-400 truncate">
+                  <p className="mt-2.5 text-xs font-mono-typing text-slate-600 truncate">
                     {PASSAGES.my[0]}
                   </p>
                 </button>
@@ -624,12 +675,12 @@ export default function App() {
           </div>
 
           {/* Bottom launch bar */}
-          <div className="max-w-2xl w-full mr-auto flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-4">
-            <div className="text-xs text-slate-400">
+          <div className="max-w-2xl w-full mr-auto flex flex-wrap items-center justify-between gap-4 border-t border-slate-400/50 pt-4">
+            <div className="text-xs text-slate-700">
               Selected:{' '}
-              <strong className="text-slate-200">{activeConfig.label}</strong>
-              <span className="mx-2 text-slate-600" aria-hidden="true">·</span>
-              <strong className="text-slate-200">
+              <strong className="text-slate-950">{activeConfig.label}</strong>
+              <span className="mx-2 text-slate-500" aria-hidden="true">·</span>
+              <strong className="text-slate-950">
                 {language === 'en' ? 'English' : 'မြန်မာစာ'}
               </strong>
             </div>
@@ -637,7 +688,7 @@ export default function App() {
             <button
               type="button"
               onClick={startEscape}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brick-500 hover:bg-brick-400 text-slate-950 font-bold text-sm transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brick-500 hover:bg-brick-400 text-white font-bold text-sm transition-colors whitespace-nowrap"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Start Escape · စတင်ပြေးမည်</span>
@@ -667,7 +718,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleMute}
-                className="p-2.5 rounded-lg border border-slate-800/90 bg-slate-950/82 backdrop-blur-md text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+                className="p-2.5 rounded-lg border border-slate-400/70 bg-white/90 backdrop-blur-md text-slate-800 shadow-sm hover:bg-white transition-colors"
                 aria-label={muted ? 'Unmute sound' : 'Mute sound'}
                 title={muted ? 'Unmute' : 'Mute'}
               >
@@ -677,7 +728,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="p-2.5 rounded-lg border border-slate-800/90 bg-slate-950/82 backdrop-blur-md text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+                className="p-2.5 rounded-lg border border-slate-400/70 bg-white/90 backdrop-blur-md text-slate-800 shadow-sm hover:bg-white transition-colors"
                 aria-label="Toggle fullscreen"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
               >
@@ -692,7 +743,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={togglePause}
-                  className="p-2.5 rounded-lg border border-slate-800/90 bg-slate-950/82 backdrop-blur-md text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+                  className="p-2.5 rounded-lg border border-slate-400/70 bg-white/90 backdrop-blur-md text-slate-800 shadow-sm hover:bg-white transition-colors"
                   aria-label={gameState === 'PAUSED' ? 'Resume game' : 'Pause game'}
                   title={gameState === 'PAUSED' ? 'Resume' : 'Pause (Esc)'}
                 >
@@ -707,7 +758,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={startEscape}
-                className="p-2.5 rounded-lg border border-slate-800/90 bg-slate-950/82 backdrop-blur-md text-slate-300 hover:text-white hover:border-slate-700 transition-colors"
+                className="p-2.5 rounded-lg border border-slate-400/70 bg-white/90 backdrop-blur-md text-slate-800 shadow-sm hover:bg-white transition-colors"
                 aria-label="Restart level"
                 title="Restart"
               >
@@ -745,12 +796,12 @@ export default function App() {
               role="status"
               aria-live="assertive"
             >
-              <p className="mb-2 rounded-full border border-brick-300/50 bg-slate-950/85 px-4 py-2 text-sm font-semibold text-brick-100 shadow-lg backdrop-blur-sm">
+              <p className="mb-2 rounded-full border border-white/90 bg-white/95 px-4 py-4 text-sm font-semibold leading-[2.8] text-slate-900 shadow-lg backdrop-blur-sm">
                 {countdownValue === 0 ? 'အခု စရိုက်ပါ!' : 'ရိုက်ဖို့ အသင့်ပြင်ပါ'}
               </p>
               <span
                 key={countdownValue}
-                className="animate-countdown-pop font-mono-typing text-8xl font-black leading-none text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.8)] sm:text-9xl"
+                className="animate-countdown-pop py-4 font-mono-typing text-8xl font-black leading-[1.7] text-brick-800 drop-shadow-[0_4px_10px_rgba(255,255,255,0.95)] sm:text-9xl"
               >
                 {countdownValue === 0 ? 'စပါ!' : ['၀', '၁', '၂', '၃'][countdownValue]}
               </span>
@@ -759,7 +810,7 @@ export default function App() {
 
           {/* Paragraph cleared transient boost banner */}
           {boostNotice && gameState === 'PLAYING' && (
-            <div className="absolute top-[198px] left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-md bg-brick-950/90 border border-brick-500/40 text-brick-300 text-xs font-semibold pointer-events-none">
+            <div className="absolute top-[198px] left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-md bg-white/95 border border-brick-500/50 text-brick-800 text-xs font-semibold shadow-md pointer-events-none">
               Paragraph Cleared · Speed Boost
             </div>
           )}
@@ -767,7 +818,7 @@ export default function App() {
           {/* Intro sequence caption + Skip button */}
           {gameState === 'INTRO_GRAFFITI' && (
             <div className="absolute inset-x-4 sm:inset-x-8 top-[98px] z-10 flex items-center justify-between gap-4">
-              <div className="typing-ground-text text-xs sm:text-sm text-slate-200">
+              <div className="typing-ground-text text-xs sm:text-sm text-slate-950">
                 {introProgress < 0.55
                   ? 'ရတနာပုံကျောင်းဝင်ပေါက်မှာ Graffiti ဆွဲနေတုန်း...'
                   : 'လုံခြုံရေး ဝီစီမှုတ်ပြီး လိုက်လာပြီ! ပြေးဖို့ အသင့်ပြင်ပါ!'}
@@ -775,7 +826,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={skipIntro}
-                className="px-4 py-2.5 rounded-lg bg-slate-900/95 border border-slate-700 text-xs font-medium text-slate-200 hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                className="px-4 py-2.5 rounded-lg bg-white/95 border border-slate-400 text-xs font-medium text-slate-900 shadow-sm hover:bg-white transition-colors whitespace-nowrap shrink-0"
               >
                 Skip Intro
               </button>
@@ -784,16 +835,16 @@ export default function App() {
 
           {/* PAUSED SCREEN */}
           {gameState === 'PAUSED' && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-4 pb-4 pt-12 sm:px-8 sm:pb-6">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-white/95 via-white/75 to-transparent px-4 pb-4 pt-12 sm:px-8 sm:pb-6">
               <div className="pointer-events-auto mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
                 <div>
-                  <p className="text-xs font-semibold text-brick-300">
+                  <p className="text-xs font-semibold text-brick-800">
                     GAME PAUSED · {activeConfig.label}
                   </p>
-                  <h2 className="mt-1 text-lg font-bold text-white sm:text-2xl">
+                  <h2 className="mt-1 text-lg font-bold text-slate-950 sm:text-2xl">
                     ဂိမ်းကို ခေတ္တရပ်ထားသည်
                   </h2>
-                  <p className="mt-1 text-xs text-slate-200 sm:text-sm">
+                  <p className="mt-1 text-xs text-slate-700 sm:text-sm">
                     {Math.floor(stats.playerDistance)}m / {trackLength}m · Gap:{' '}
                     {gapMeters.toFixed(1)}m · {stats.wpm} WPM · {stats.accuracy}% accuracy
                   </p>
@@ -802,14 +853,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={togglePause}
-                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-slate-950 transition-colors hover:bg-brick-400"
+                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brick-400"
                   >
                     Resume
                   </button>
                   <button
                     type="button"
                     onClick={startEscape}
-                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                    className="rounded-lg border border-slate-400 bg-white/90 px-3.5 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-white"
                   >
                     Restart Level
                   </button>
@@ -819,7 +870,7 @@ export default function App() {
                       resetRunState();
                       setGameState('LEVEL_SELECT');
                     }}
-                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                    className="rounded-lg border border-slate-400 bg-white/90 px-3.5 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-white"
                   >
                     Level &amp; Language
                   </button>
@@ -829,7 +880,7 @@ export default function App() {
                       resetRunState();
                       setGameState('MAIN_MENU');
                     }}
-                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
                   >
                     Main Menu
                   </button>
@@ -839,16 +890,16 @@ export default function App() {
           )}
 
           {gameState === 'VICTORY' && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-4 pb-4 pt-12 sm:px-8 sm:pb-6">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-white/95 via-white/75 to-transparent px-4 pb-4 pt-12 sm:px-8 sm:pb-6">
               <div className="pointer-events-auto mx-auto flex max-w-6xl flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
                 <div>
-                  <p className="text-xs font-semibold text-brick-300">
+                  <p className="text-xs font-semibold text-brick-800">
                     {activeConfig.label} Cleared · Escaped!
                   </p>
-                  <h2 className="mt-1 text-lg font-bold text-white sm:text-2xl">
+                  <h2 className="mt-1 text-lg font-bold text-slate-950 sm:text-2xl">
                     ကျောင်းအထွက်ပေါက်သို့ လွတ်မြောက်သွားပါပြီ!
                   </h2>
-                  <p className="mt-1 text-xs text-slate-200 sm:text-sm">
+                  <p className="mt-1 text-xs text-slate-700 sm:text-sm">
                     {stats.elapsedSeconds.toFixed(1)}s · {stats.wpm} WPM · {stats.accuracy}% accuracy
                   </p>
                 </div>
@@ -859,7 +910,7 @@ export default function App() {
                       resetRunState();
                       setGameState('MAIN_MENU');
                     }}
-                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
                   >
                     Main Menu
                   </button>
@@ -869,14 +920,14 @@ export default function App() {
                       resetRunState();
                       setGameState('LEVEL_SELECT');
                     }}
-                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                    className="rounded-lg border border-slate-400 bg-white/90 px-3.5 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-white"
                   >
                     Change Level
                   </button>
                   <button
                     type="button"
                     onClick={startEscape}
-                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-slate-950 transition-colors hover:bg-brick-400"
+                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brick-400"
                   >
                     Play Again
                   </button>
@@ -886,12 +937,12 @@ export default function App() {
           )}
 
           {gameState === 'GAME_OVER' && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-slate-950/45 p-3 backdrop-blur-[2px] sm:p-6">
-              <div className="my-auto w-full max-w-3xl rounded-2xl border border-rose-300/20 bg-slate-950/95 p-4 shadow-2xl shadow-black/50 sm:p-7">
-                <p className="text-xs font-semibold uppercase tracking-wide text-rose-300">
+            <div className="absolute inset-0 z-30 flex items-center justify-center overflow-y-auto bg-sky-950/20 p-3 backdrop-blur-[3px] sm:p-6">
+              <div className="my-auto w-full max-w-3xl rounded-2xl border border-white/90 bg-white/95 p-4 shadow-2xl shadow-slate-900/20 sm:p-7">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brick-800">
                   {activeConfig.label} · Game Over
                 </p>
-                <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">
+                <h2 className="mt-1 text-xl font-bold text-slate-950 sm:text-2xl">
                   ပါမောက္ခချုပ်ရုံးခန်းမှာ တောင်းပန်နေရပါပြီ
                 </h2>
 
@@ -998,27 +1049,27 @@ export default function App() {
                     </g>
                   </svg>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                <p className="mt-3 text-sm leading-relaxed text-slate-700">
                   မိဘနှစ်ပါးနဲ့အတူ ဆရာမကြီးကို တောင်းပန်ပြီး နောက်တစ်ခါ
                   မလုပ်တော့ကြောင်း ကတိပေးလိုက်ပါ။
                 </p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 border-y border-slate-800 py-3 text-center text-xs">
+                <div className="mt-4 grid grid-cols-3 gap-2 border-y border-slate-300 py-3 text-center text-xs">
                   <div>
-                    <span className="block text-slate-400">Distance</span>
-                    <strong className="mt-1 block font-mono-typing text-white">
+                    <span className="block text-slate-600">Distance</span>
+                    <strong className="mt-1 block font-mono-typing text-slate-950">
                       {Math.floor(stats.playerDistance)}m / {trackLength}m
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-slate-400">Speed</span>
-                    <strong className="mt-1 block font-mono-typing text-white">
+                    <span className="block text-slate-600">Speed</span>
+                    <strong className="mt-1 block font-mono-typing text-slate-950">
                       {stats.wpm} WPM
                     </strong>
                   </div>
                   <div>
-                    <span className="block text-slate-400">Accuracy</span>
-                    <strong className="mt-1 block font-mono-typing text-white">
+                    <span className="block text-slate-600">Accuracy</span>
+                    <strong className="mt-1 block font-mono-typing text-slate-950">
                       {stats.accuracy}%
                     </strong>
                   </div>
@@ -1031,7 +1082,7 @@ export default function App() {
                       resetRunState();
                       setGameState('MAIN_MENU');
                     }}
-                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-300 transition-colors hover:text-white"
+                    className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:text-slate-950"
                   >
                     Main Menu
                   </button>
@@ -1041,14 +1092,14 @@ export default function App() {
                       resetRunState();
                       setGameState('LEVEL_SELECT');
                     }}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800"
+                    className="rounded-lg border border-slate-400 bg-white px-3.5 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50"
                   >
                     Change Level
                   </button>
                   <button
                     type="button"
                     onClick={startEscape}
-                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-slate-950 transition-colors hover:bg-brick-400"
+                    className="rounded-lg bg-brick-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-brick-400"
                   >
                     Try Again
                   </button>
